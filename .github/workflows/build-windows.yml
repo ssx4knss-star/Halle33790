@@ -15,32 +15,37 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Install MinGW and Ninja
+      - name: Install MSYS2 UCRT64 toolchain
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            git
+            mingw-w64-ucrt-x86_64-toolchain
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+
+      - name: Configure and compile Release
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          export PATH="/ucrt64/bin:$PATH"
+          gcc --version
+          cmake --version
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_COMPILER=gcc \
+            -DCMAKE_CXX_COMPILER=g++
+          cmake --build build --parallel 2
+          test -f build/Halle33790.exe
+
+      - name: Package Windows x64 Release ZIP
         shell: pwsh
         run: |
-          choco install mingw ninja --no-progress -y
-          $gcc = Get-Command gcc.exe -ErrorAction Stop
-          $gxx = Get-Command g++.exe -ErrorAction Stop
-          $ninja = Get-Command ninja.exe -ErrorAction Stop
-          & $gcc.Source --version
-          & $gxx.Source --version
-          & $ninja.Source --version
-          Split-Path $gcc.Source -Parent | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
-          Split-Path $ninja.Source -Parent | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
-
-      - name: Configure Release
-        shell: pwsh
-        run: |
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++
-
-      - name: Compile Release executable
-        shell: pwsh
-        run: cmake --build build --config Release --parallel 2
-
-      - name: Package Windows x64 Release
-        shell: pwsh
-        run: |
-          if (-not (Test-Path build/Halle33790.exe)) { throw "Release executable was not created" }
+          if (-not (Test-Path build/Halle33790.exe)) {
+            throw "Release executable was not created"
+          }
           New-Item -ItemType Directory -Force -Path package | Out-Null
           Copy-Item build/Halle33790.exe package/Halle33790.exe
           Copy-Item README.md package/README.md
