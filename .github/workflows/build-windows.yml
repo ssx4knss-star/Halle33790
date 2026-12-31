@@ -10,22 +10,22 @@ permissions:
 
 jobs:
   windows:
-    runs-on: windows-latest
+    runs-on: windows-2022
     steps:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Configure CMake
-        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DCMAKE_BUILD_TYPE=Release
+      - name: Configure CMake with MinGW and Ninja
+        run: cmake -S . -B build -G "Ninja" -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++
 
       - name: Compile game
-        run: cmake --build build --config Release --parallel
+        run: cmake --build build --parallel 2
 
       - name: Package executable
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path package | Out-Null
-          Copy-Item build/Release/Halle33790.exe package/Halle33790.exe
+          Copy-Item build/Halle33790.exe package/Halle33790.exe
           Copy-Item README.md package/README.md
           Compress-Archive -Path package/* -DestinationPath Halle33790-Windows-x64.zip -Force
 
